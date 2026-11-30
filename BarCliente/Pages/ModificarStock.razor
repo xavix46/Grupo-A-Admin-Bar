@@ -1,0 +1,133 @@
+﻿@page "/productos/stock/{Id:int}"
+@attribute [Authorize(Roles = "SuperAdministrador")]
+@inject ProductoService Servicio
+@inject NavigationManager Navigation
+
+<PageTitle>Modificar stock</PageTitle>
+
+<h2>Modificar stock</h2>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-danger">@mensaje</div>
+}
+
+@if (producto == null)
+{
+    <p>No hay información del producto disponible.</p>
+}
+else
+{
+    <h4>@producto.Nombre</h4>
+
+    <p>Stock actual: <strong>@producto.Cantidad</strong></p>
+
+    <EditForm Model="@stock" OnValidSubmit="Guardar">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label>Cambio de stock</label>
+
+            <InputNumber class="form-control"
+                         @bind-Value="stock.Cambio" />
+
+            <small class="text-muted">
+                Ingrese un valor positivo para aumentar el stock
+                o negativo para disminuirlo.
+            </small>
+        </div>
+
+        <div class="mb-3">
+            <label>Justificación</label>
+
+            <InputTextArea class="form-control"
+                           @bind-Value="stock.Justificacion" />
+        </div>
+
+        <div class="alert alert-info">
+            Nuevo stock: @((long)producto.Cantidad + stock.Cambio)
+        </div>
+
+        <button type="submit" class="btn btn-warning">
+            Actualizar stock
+        </button>
+
+        <a href="productos" class="btn btn-secondary">
+            Cancelar
+        </a>
+
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private ProductoDto? producto;
+    private StockRequest stock = new();
+    private string mensaje = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        producto = null;
+        mensaje = string.Empty;
+        stock = new();
+
+        try
+        {
+            producto = await Servicio.ObtenerProductoAsync(Id);
+        }
+        catch (Exception)
+        {
+            mensaje = "No se pudo obtener el producto";
+        }
+    }
+
+    private async Task Guardar()
+    {
+        if (producto == null)
+            return;
+
+        if (stock.Cambio == 0)
+        {
+            mensaje = "El cambio no puede ser cero";
+            return;
+        }
+
+        long cantidadNueva =
+            (long)producto.Cantidad + stock.Cambio;
+
+        if (cantidadNueva < 0 || cantidadNueva > int.MaxValue)
+        {
+            mensaje = "La cantidad resultante no es válida";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(stock.Justificacion))
+        {
+            mensaje = "Ingrese una justificación";
+            return;
+        }
+
+        try
+        {
+            using var respuesta =
+                await Servicio.ModificarStockAsync(Id, stock);
+
+            if (respuesta.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/productos");
+            }
+            else
+            {
+                mensaje = "No se pudo actualizar el stock";
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "Error al conectar con el servidor";
+        }
+    }
+}

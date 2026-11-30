@@ -1,3 +1,67 @@
 ﻿@inherits LayoutComponentBase
+@inject AuthService Auth
+@inject NavigationManager Navigation
 
-@Body
+<nav class="navbar navbar-dark bg-dark px-3">
+
+    <a class="navbar-brand" href="/">
+        Gestión de Bar
+    </a>
+
+    <AuthorizeView>
+
+        <Authorized>
+
+            <a class="btn btn-outline-light me-3" href="productos">
+                Productos
+            </a>
+
+            <AuthorizeView Roles="SuperAdministrador"
+                           Context="auditoriaContext">
+
+                <a class="btn btn-outline-light me-3"
+                   href="auditoria/historial-completo">
+                    Auditoría
+                </a>
+
+            </AuthorizeView>
+
+            <div class="d-flex align-items-center">
+
+                <span class="text-white me-3">
+                    @context.User.Identity?.Name
+                </span>
+
+                <button class="btn btn-outline-light"
+                        @onclick="CerrarSesion">
+                    Cerrar sesión
+                </button>
+
+            </div>
+
+        </Authorized>
+
+        <NotAuthorized>
+
+            <a class="btn btn-outline-light" href="login">
+                Iniciar sesión
+            </a>
+
+        </NotAuthorized>
+
+    </AuthorizeView>
+
+</nav>
+
+<main class="container mt-4">
+    @Body
+</main>
+
+@code {
+    private async Task CerrarSesion()
+    {
+        await Auth.LogoutAsync();
+
+        Navigation.NavigateTo("/login");
+    }
+}

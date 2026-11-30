@@ -1,30 +1,62 @@
 ﻿@page "/"
-@inject HttpClient Http
+@attribute [Authorize]
 
 <PageTitle>Sistema de Gestión de Bar</PageTitle>
+
 <h1>Sistema de Gestión de Bar</h1>
 
-<p>@mensaje</p>
+<AuthorizeView>
 
-@code {
-    private string mensaje = "Conectando con la API...";
+    <Authorized>
 
-    protected override async Task OnInitializedAsync()
-    {
-        try
-        {
-            var resultado = await Http.GetFromJsonAsync<RespuestaApi>("api/Combos");
+        <h4>Bienvenido, @context.User.Identity?.Name</h4>
 
-            mensaje = resultado?.Mensaje ?? "La API no devolvió información.";
-        }
-        catch (Exception ex)
-        {
-            mensaje = $"Error al conectar con la API: {ex.Message}";
-        }
-    }
+        <p>Seleccione una opción del sistema.</p>
 
-    public class RespuestaApi
-    {
-        public string Mensaje { get; set; } = string.Empty;
-    }
-}
+        <a href="productos" class="btn btn-primary">
+            Consultar productos
+        </a>
+
+    </Authorized>
+
+</AuthorizeView>
+
+<AuthorizeView Roles="SuperAdministrador">
+
+    <div class="alert alert-primary">
+        Panel de SuperAdministrador
+    </div>
+
+</AuthorizeView>
+
+<AuthorizeView Roles="Administrador">
+
+    <div class="alert alert-success">
+        Panel de Administrador
+    </div>
+
+</AuthorizeView>
+
+<AuthorizeView Roles="Cliente">
+
+    <div class="alert alert-info">
+        Panel de Cliente
+    </div>
+
+</AuthorizeView>
+
+<AuthorizeView Roles="Mesero">
+
+    <div class="alert alert-info">
+        Panel de Mesero
+    </div>
+
+</AuthorizeView>
+
+<AuthorizeView Roles="Cajero">
+
+    <div class="alert alert-info">
+        Panel de Cajero
+    </div>
+
+</AuthorizeView>

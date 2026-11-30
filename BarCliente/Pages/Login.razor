@@ -1,0 +1,92 @@
+﻿@page "/login"
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>Iniciar sesión</PageTitle>
+
+<div class="container mt-5">
+
+    <div class="row justify-content-center">
+
+        <div class="col-md-5">
+
+            <div class="card shadow-sm">
+
+                <div class="card-body">
+
+                    <h3 class="text-center mb-4">
+                        Sistema de Gestión de Bar
+                    </h3>
+
+                    <EditForm Model="@credenciales"
+                              OnValidSubmit="IniciarSesion">
+
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="mb-3">
+                            <label>Usuario</label>
+
+                            <InputText class="form-control"
+                                       @bind-Value="credenciales.Usuario" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label>Contraseña</label>
+
+                            <InputText type="password"
+                                       class="form-control"
+                                       @bind-Value="credenciales.Password" />
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary w-100">
+                            Iniciar sesión
+                        </button>
+
+                    </EditForm>
+
+                    @if (!string.IsNullOrEmpty(mensaje))
+                    {
+                        <div class="alert alert-danger mt-3">
+                            @mensaje
+                        </div>
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+    private LoginRequest credenciales = new();
+    private string mensaje = string.Empty;
+
+    private async Task IniciarSesion()
+    {
+        mensaje = string.Empty;
+
+        try
+        {
+            var resultado = await Auth.LoginAsync(credenciales);
+
+            if (resultado)
+            {
+                Navigation.NavigateTo("/");
+            }
+            else
+            {
+                mensaje = "Usuario o contraseña incorrectos";
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "No se pudo conectar con el servidor";
+        }
+    }
+}

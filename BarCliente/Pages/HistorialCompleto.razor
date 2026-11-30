@@ -1,0 +1,13 @@
+﻿@page "/auditoria/historial-completo"
+@attribute [Authorize(Roles = "SuperAdministrador")]
+@using BarCliente.Components
+
+<PageTitle>Historial completo</PageTitle>
+
+<h2 class="mb-4">Historial completo de auditoría</h2>
+
+<HistorialAuditoria />
+
+<a href="productos" class="btn btn-secondary mt-3">
+    Volver a productos
+</a>

@@ -39,6 +39,11 @@ public class AuthService : IAuthService
 
     public async Task<(bool Ok, IEnumerable<string> Errores)> RegisterAsync(RegisterRequest request)
     {
+        if (request.Rol == Roles.SuperAdministrador)
+            return (false, new[] {
+            "No se permite registrar un SuperAdministrador"
+        });
+
         if (!Roles.Todos.Contains(request.Rol))
             return (false, new[] { $"Rol inválido. Roles permitidos: {string.Join(", ", Roles.Todos)}" });
 
