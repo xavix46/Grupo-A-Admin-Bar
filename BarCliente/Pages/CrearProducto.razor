@@ -1,0 +1,93 @@
+﻿@page "/productos/crear"
+@attribute [Authorize(Roles = "SuperAdministrador")]
+@inject ProductoService Servicio
+@inject NavigationManager Navigation
+
+<PageTitle>Nuevo producto</PageTitle>
+
+<h2>Registrar producto</h2>
+
+<EditForm Model="@producto" OnValidSubmit="Guardar">
+
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label>Nombre</label>
+        <InputText class="form-control"
+                   @bind-Value="producto.Nombre" />
+    </div>
+
+    <div class="mb-3">
+        <label>Descripción</label>
+        <InputTextArea class="form-control"
+                       @bind-Value="producto.Descripcion" />
+    </div>
+
+    <div class="mb-3">
+        <label>Precio ($)</label>
+        <InputNumber class="form-control"
+                     @bind-Value="producto.Valor" />
+    </div>
+
+    <div class="mb-3">
+        <label>Cantidad inicial</label>
+        <InputNumber class="form-control"
+                     @bind-Value="producto.Cantidad" />
+    </div>
+
+    <div class="mb-3">
+        <label>Tipo de producto</label>
+
+        <InputSelect class="form-select"
+                     @bind-Value="producto.Tipo">
+
+            @foreach (var tipo in Enum.GetValues<TipoProducto>())
+            {
+                <option value="@tipo">@tipo</option>
+            }
+
+        </InputSelect>
+    </div>
+
+    <button type="submit" class="btn btn-primary">
+        Guardar producto
+    </button>
+
+    <a href="productos" class="btn btn-secondary">
+        Cancelar
+    </a>
+
+</EditForm>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-danger mt-3">@mensaje</div>
+}
+
+@code {
+    private ProductoCreateRequest producto = new();
+    private string mensaje = string.Empty;
+
+    private async Task Guardar()
+    {
+        try
+        {
+            using var respuesta =
+                await Servicio.CrearProductoAsync(producto);
+
+            if (respuesta.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/productos");
+            }
+            else
+            {
+                mensaje = "No se pudo registrar el producto";
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "Error al conectar con el servidor";
+        }
+    }
+}

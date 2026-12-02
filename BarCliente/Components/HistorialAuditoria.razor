@@ -1,0 +1,180 @@
+﻿@inject AuditoriaService Servicio
+
+<div class="row mb-4">
+
+    <div class="col-md-3">
+        <label>Fecha desde</label>
+        <input type="date" class="form-control"
+               @bind="fechaDesde" />
+    </div>
+
+    <div class="col-md-3">
+        <label>Fecha hasta</label>
+        <input type="date" class="form-control"
+               @bind="fechaHasta" />
+    </div>
+
+    <div class="col-md-3">
+        <label>Tipo de operación</label>
+
+        <select class="form-select" @bind="operacion">
+            <option value="">Todas</option>
+            <option value="Creacion">Creación</option>
+            <option value="Edicion">Edición</option>
+            <option value="Stock">Cambio de stock</option>
+            <option value="Desactivacion">Desactivación</option>
+        </select>
+    </div>
+
+    <div class="col-md-3 d-flex align-items-end">
+        <button class="btn btn-secondary"
+                @onclick="LimpiarFiltros">
+            Limpiar filtros
+        </button>
+    </div>
+
+</div>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-danger">@mensaje</div>
+}
+else if (historial == null)
+{
+    <p>Cargando historial...</p>
+}
+else if (fechaDesde.HasValue && fechaHasta.HasValue
+         && fechaDesde.Value.Date > fechaHasta.Value.Date)
+{
+    <div class="alert alert-warning">
+        El intervalo de fechas no es válido.
+    </div>
+}
+else
+{
+    var registros = FiltrarHistorial();
+
+    <p>Registros encontrados: @registros.Count</p>
+
+    @if (registros.Count == 0)
+    {
+        <div class="alert alert-info">
+            No se encontraron registros de auditoría.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+
+            <table class="table table-striped table-bordered">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Producto</th>
+                        <th>Operación</th>
+                        <th>Stock anterior</th>
+                        <th>Stock nuevo</th>
+                        <th>Justificación</th>
+                        <th>Usuario</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var cambio in registros)
+                    {
+                        <tr>
+                            <td>
+                                @(FechaLocal(cambio.FechaCambio).ToString("dd/MM/yyyy HH:mm"))
+                            </td>
+                            <td>@cambio.Producto?.Nombre</td>
+                            <td>@cambio.Operacion</td>
+                            <td>@cambio.CantidadAnterior</td>
+                            <td>@cambio.CantidadNueva</td>
+                            <td>@cambio.Justificacion</td>
+                            <td>@cambio.Usuario</td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+
+        </div>
+    }
+}
+
+@code {
+    [Parameter]
+    public int? ProductoId { get; set; }
+
+    private List<CambioStock>? historial;
+    private DateTime? fechaDesde;
+    private DateTime? fechaHasta;
+
+    private string operacion = string.Empty;
+    private string mensaje = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        historial = null;
+        mensaje = string.Empty;
+
+        try
+        {
+            if (ProductoId.HasValue)
+            {
+                historial = await Servicio
+                    .ObtenerHistorialProductoAsync(ProductoId.Value);
+            }
+            else
+            {
+                historial = await Servicio
+                    .ObtenerHistorialCompletoAsync();
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "No se pudo obtener el historial";
+        }
+    }
+
+    private List<CambioStock> FiltrarHistorial()
+    {
+        var registros = historial!.AsEnumerable();
+
+        if (fechaDesde.HasValue)
+        {
+            registros = registros.Where(c =>
+                FechaLocal(c.FechaCambio).Date >= fechaDesde.Value.Date);
+        }
+
+        if (fechaHasta.HasValue)
+        {
+            registros = registros.Where(c =>
+                FechaLocal(c.FechaCambio).Date <= fechaHasta.Value.Date);
+        }
+
+        if (!string.IsNullOrEmpty(operacion))
+        {
+            registros = registros.Where(c =>
+                c.Operacion == operacion);
+        }
+
+        return registros
+            .OrderByDescending(c => c.FechaCambio)
+            .ToList();
+    }
+
+    private DateTime FechaLocal(DateTime fecha)
+    {
+        return DateTime.SpecifyKind(fecha, DateTimeKind.Utc)
+            .ToLocalTime();
+    }
+
+    private void LimpiarFiltros()
+    {
+        fechaDesde = null;
+        fechaHasta = null;
+        operacion = string.Empty;
+    }
+}

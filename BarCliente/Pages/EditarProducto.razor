@@ -1,0 +1,108 @@
+﻿@page "/productos/editar/{Id:int}"
+@attribute [Authorize(Roles = "Administrador")]
+@inject ProductoService Servicio
+@inject NavigationManager Navigation
+
+<PageTitle>Editar producto</PageTitle>
+
+<h2>Editar producto</h2>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-danger">@mensaje</div>
+}
+
+@if (productoOriginal == null)
+{
+    <p>No hay información del producto disponible.</p>
+}
+else
+{
+    <EditForm Model="@producto" OnValidSubmit="Guardar">
+
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label>Nombre</label>
+            <InputText class="form-control"
+                       @bind-Value="producto.Nombre" />
+        </div>
+
+        <div class="mb-3">
+            <label>Descripción</label>
+            <InputTextArea class="form-control"
+                           @bind-Value="producto.Descripcion" />
+        </div>
+
+        <div class="mb-3">
+            <label>Precio (no modificable)</label>
+
+            <input class="form-control"
+                   value="@productoOriginal.Valor.ToString("F2")"
+                   readonly />
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Guardar cambios
+        </button>
+
+        <a href="productos" class="btn btn-secondary">
+            Cancelar
+        </a>
+
+    </EditForm>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private ProductoDto? productoOriginal;
+    private ProductoUpdateRequest producto = new();
+    private string mensaje = string.Empty;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        productoOriginal = null;
+        mensaje = string.Empty;
+
+        try
+        {
+            productoOriginal =
+                await Servicio.ObtenerProductoAsync(Id);
+
+            if (productoOriginal != null)
+            {
+                producto.Nombre = productoOriginal.Nombre;
+                producto.Descripcion = productoOriginal.Descripcion;
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "No se pudo obtener el producto";
+        }
+    }
+
+    private async Task Guardar()
+    {
+        try
+        {
+            using var respuesta =
+                await Servicio.EditarProductoAsync(Id, producto);
+
+            if (respuesta.IsSuccessStatusCode)
+            {
+                Navigation.NavigateTo("/productos");
+            }
+            else
+            {
+                mensaje = "No se pudo actualizar el producto";
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "Error al conectar con el servidor";
+        }
+    }
+}

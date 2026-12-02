@@ -1,0 +1,18 @@
+﻿@page "/auditoria/producto/{Id:int}"
+@attribute [Authorize(Roles = "SuperAdministrador,Administrador")]
+@using BarCliente.Components
+
+<PageTitle>Historial del producto</PageTitle>
+
+<h2 class="mb-4">Historial del producto #@Id</h2>
+
+<HistorialAuditoria ProductoId="@Id" />
+
+<a href="productos" class="btn btn-secondary mt-3">
+    Volver a productos
+</a>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+}

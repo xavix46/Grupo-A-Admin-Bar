@@ -16,6 +16,43 @@ public static class IdentitySeeder
                 await roleManager.CreateAsync(new IdentityRole(rol));
         }
 
+        var superEmail = config["SeedSuperAdmin:Email"];
+        var superPassword = config["SeedSuperAdmin:Password"];
+
+        if (!string.IsNullOrWhiteSpace(superEmail) &&
+            !string.IsNullOrWhiteSpace(superPassword))
+        {
+            var superAdmin = await userManager.FindByEmailAsync(superEmail);
+
+            if (superAdmin == null)
+            {
+                superAdmin = new ApplicationUser
+                {
+                    UserName = "superadmin",
+                    Email = superEmail,
+                    NombreCompleto = "SuperAdministrador"
+                };
+
+                var resultado = await userManager.CreateAsync(
+                    superAdmin, superPassword);
+
+                if (!resultado.Succeeded)
+                    throw new InvalidOperationException(
+                        string.Join(", ", resultado.Errors.Select(e => e.Description)));
+            }
+
+            if (!await userManager.IsInRoleAsync(
+                superAdmin, Roles.SuperAdministrador))
+            {
+                var resultadoRol = await userManager.AddToRoleAsync(
+                    superAdmin, Roles.SuperAdministrador);
+
+                if (!resultadoRol.Succeeded)
+                    throw new InvalidOperationException(
+                        "No se pudo asignar el rol SuperAdministrador");
+            }
+        }
+
         var email = config["SeedAdmin:Email"];
         var password = config["SeedAdmin:Password"];
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))

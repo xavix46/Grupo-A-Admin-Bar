@@ -1,0 +1,160 @@
+﻿@page "/productos"
+@attribute [Authorize]
+@using Microsoft.JSInterop
+@inject ProductoService Servicio
+@inject IJSRuntime JS
+
+<PageTitle>Productos</PageTitle>
+
+<h2 class="mb-4">Gestión de productos</h2>
+
+<AuthorizeView Roles="SuperAdministrador">
+    <a href="productos/crear" class="btn btn-primary mb-3">
+        Nuevo producto
+    </a>
+</AuthorizeView>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info">@mensaje</div>
+}
+
+@if (productos == null)
+{
+    <p>Cargando productos...</p>
+}
+else if (productos.Count == 0)
+{
+    <p>No existen productos registrados.</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Descripción</th>
+                    <th>Precio</th>
+                    <th>Stock</th>
+                    <th>Tipo</th>
+                    <AuthorizeView Roles="SuperAdministrador,Administrador">
+                        <th>Acciones</th>
+                    </AuthorizeView>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var producto in productos)
+                {
+                    <tr>
+                        <td>@producto.Id</td>
+                        <td>@producto.Nombre</td>
+                        <td>@producto.Descripcion</td>
+                        <td>$@producto.Valor.ToString("F2")</td>
+
+                        <td>
+                            @if (producto.Cantidad == 0)
+                            {
+                                <span class="badge bg-danger">
+                                    Agotado
+                                </span>
+                            }
+                            else
+                            {
+                                @producto.Cantidad
+                            }
+                        </td>
+
+                        <td>@producto.Tipo</td>
+
+                        <AuthorizeView Roles="SuperAdministrador,Administrador">
+                            <td>
+                                <AuthorizeView Roles="SuperAdministrador"
+                                               Context="superContext">
+                                    <a class="btn btn-warning btn-sm"
+                                       href="@($"productos/stock/{producto.Id}")">
+                                        Stock
+                                    </a>
+
+                                    <button class="btn btn-danger btn-sm"
+                                            @onclick="() => Desactivar(producto.Id)">
+                                        Desactivar
+                                    </button>                                    
+
+                                </AuthorizeView>
+
+                                <AuthorizeView Roles="Administrador"
+                                               Context="adminContext">
+                                    <a class="btn btn-primary btn-sm"
+                                       href="@($"productos/editar/{producto.Id}")">
+                                        Editar
+                                    </a>
+                                </AuthorizeView>
+
+                                <a class="btn btn-info btn-sm"
+                                   href="@($"auditoria/producto/{producto.Id}")">
+                                    Historial
+                                </a>
+
+                            </td>
+                        </AuthorizeView>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<ProductoDto>? productos;
+    private string mensaje = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarProductos();
+    }
+
+    private async Task CargarProductos()
+    {
+        try
+        {
+            productos = await Servicio.ObtenerProductosAsync();
+        }
+        catch (Exception)
+        {
+            productos = new();
+            mensaje = "No se pudo cargar los productos";
+        }
+    }
+
+    private async Task Desactivar(int id)
+    {
+        bool confirmar = await JS.InvokeAsync<bool>(
+            "confirm", "¿Desea desactivar este producto?");
+
+        if (!confirmar)
+            return;
+
+        try
+        {
+            using var respuesta =
+                await Servicio.DesactivarProductoAsync(id);
+
+            if (respuesta.IsSuccessStatusCode)
+            {
+                mensaje = "Producto desactivado correctamente";
+                await CargarProductos();
+            }
+            else
+            {
+                mensaje = "No se pudo desactivar el producto";
+            }
+        }
+        catch (Exception)
+        {
+            mensaje = "Error al conectar con el servidor";
+        }
+    }
+}
